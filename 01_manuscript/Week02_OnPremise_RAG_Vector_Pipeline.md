@@ -283,46 +283,58 @@ curl -s http://localhost:6333/readyz
 ### 4.1 파이프라인 아키텍처 및 데이터 흐름
 Lab 2-A의 목표는 볼륨으로 마운트된 사내 매뉴얼 원본 마크다운 파일을 로드하여, 구조적 메타데이터를 추출하고, 청킹 및 벡터 임베딩을 거쳐 Qdrant의 `enterprise_runbook` 컬렉션에 적재하는 것입니다.
 
+> **💡 n8n 2.47.7 LangChain 서브 노드(Sub-node) 연결 아키텍처 주의사항**:  
+> n8n 2.x의 `@n8n/n8n-nodes-langchain` 아키텍처에서 **`Default Data Loader`는 메인 실행 파이프라인(`main`) 상에 직렬 배치되는 노드가 아닙니다.**  
+> 메인 데이터 스트림은 `Parse Markdown and Inject Metadata (Code)`에서 **`Qdrant Vector Store (Index)` 노드의 좌측 메인 입력 포트**로 직접 연결되며, `Default Data Loader`와 `Ollama Embeddings`는 `Qdrant Vector Store` 노드 하단의 전용 서브 노드 슬롯(`Document`, `Embedding`)에 각각 부착되고, `Recursive Character Text Splitter`는 `Default Data Loader`에서 `Text Splitting` 옵션을 **`Custom`**으로 변경했을 때 활성화되는 하단 `Text Splitter` 슬롯에 계층적으로 연결됩니다.
+
 ```mermaid
 flowchart LR
-    T[Manual Indexing Trigger] --> R[Read Manual Markdown File<br/>/data/sample_docs/sla_and_troubleshooting_manual.md]
-    R --> C[Code Node: Markdown 파싱 &<br/>섹션별 메타데이터 태깅]
-    C --> DL[Default Data Loader]
-    DL --> Splitter[Recursive Character Text Splitter<br/>Size: 800, Overlap: 150]
-    Splitter -.-> DL
-    DL --> QdrantNode[Qdrant Vector Store<br/>Collection: enterprise_runbook]
-    OllamaNode[Ollama Embeddings<br/>Model: bge-m3] -.-> QdrantNode
+    T[Manual Indexing Trigger] --> R["Read/Write Files from Disk<br/>(File Selector: /data/sample_docs/...)"]
+    R --> C["Code Node: Markdown 파싱 &<br/>섹션별 메타데이터 태깅"]
+    C --> QdrantNode["Qdrant Vector Store<br/>Operation Mode: Insert Documents<br/>Collection: enterprise_runbook"]
+    
+    DL["Default Data Loader<br/>Data Type: JSON (Expression)<br/>Text Splitting: Custom"] -.->|"ai_document (Document 슬롯)"| QdrantNode
+    Splitter["Recursive Character Text Splitter<br/>Size: 800, Overlap: 150"] -.->|"ai_textSplitter (Text Splitter 슬롯)"| DL
+    OllamaNode["Ollama Embeddings<br/>Model: bge-m3"] -.->|"ai_embedding (Embedding 슬롯)"| QdrantNode
 
     style C fill:#fff3e0,stroke:#e65100,stroke-width:2px;
     style QdrantNode fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
 ```
 
-### 4.2 노드별 상세 파라미터 구성표
+### 4.2 노드별 상세 파라미터 구성표 (n8n 2.47.7 기준)
 
-| 순서 | 노드 명칭 (Node Name) | n8n 노드 타입 (Node Type) | 핵심 설정 파라미터 (Parameters) |
-| :---: | :--- | :--- | :--- |
-| **1** | `Manual Indexing Trigger` | `manualTrigger` | 실행 버튼 클릭 시 1회 수동 실행 |
-| **2** | `Read Manual Markdown File` | `readWriteFile` | `operation`: `read`<br/>`filePath`: `/data/sample_docs/sla_and_troubleshooting_manual.md`<br/>`dataPropertyName`: `data` |
-| **3** | `Parse Markdown and Inject Metadata` | `code` (JavaScript) | 대단원(`## `) 기준 1차 분할, 문서 ID(`doc_id`), 버전(`doc_version`), 보안등급(`security_level`), 섹션명(`section`) 구조화 |
-| **4** | `Default Data Loader` | `@n8n/n8n-nodes-langchain.documentDefaultDataLoader` | `dataType`: `json`<br/>`jsonContent`: `={{ $json.text }}`<br/>메타데이터 필드 매핑 (`doc_id`, `section`, `security_level`) |
-| **5** | `Recursive Character Text Splitter` | `@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter` | `chunkSize`: `800`<br/>`chunkOverlap`: `150`<br/>`splitCode`: `false` |
-| **6** | `Ollama Embeddings (bge-m3)` | `@n8n/n8n-nodes-langchain.embeddingsOllama` | `model`: `bge-m3`<br/>`Base URL`: `http://ollama:11434` |
-| **7** | `Qdrant Vector Store (Index)` | `@n8n/n8n-nodes-langchain.vectorStoreQdrant` | `mode`: `insert`<br/>`qdrantCollection`: `enterprise_runbook`<br/>Credentials: `http://qdrant:6333` |
+| 순서 | 노드 명칭 (Node Name) | n8n 노드 타입 (Node Type) | 연결 위치 | 핵심 설정 파라미터 (n8n 2.47.7 UI & JSON 기준) |
+| :---: | :--- | :--- | :---: | :--- |
+| **1** | `Manual Indexing Trigger` | `n8n-nodes-base.manualTrigger` (`When clicking 'Execute workflow'`) | 메인 파이프라인 | 실행 버튼 클릭 시 1회 수동 실행 |
+| **2** | `Read Manual Markdown File` | `n8n-nodes-base.readWriteFile` (`Read/Write Files from Disk`) | 메인 파이프라인 (`1` $\rightarrow$ `2`) | - **Operation**: `Read File(s) From Disk` (`read`)<br/>- **File(s) Selector** (`fileSelector`): `/data/sample_docs/sla_and_troubleshooting_manual.md`<br/>- **Options $\rightarrow$ Put Output File in Field** (`options.dataPropertyName`): `data`<br/>*(※ 컨테이너 환경변수 `N8N_RESTRICT_FILE_ACCESS_TO=/data;/home/node/.n8n-files` 설정 필수)* |
+| **3** | `Parse Markdown and Inject Metadata` | `n8n-nodes-base.code` (`Code in JavaScript`) | 메인 파이프라인 (`2` $\rightarrow$ `3`) | - **Mode**: `Run Once for All Items`<br/>- **Language**: `JavaScript`<br/>- `this.helpers.getBinaryDataBuffer(0, 'data')`로 파일 버퍼 추출 후 대단원(`## `) 기준 1차 분할 및 메타데이터(`doc_id`, `doc_version`, `security_level`, `section`) 구조화 |
+| **4** | `Qdrant Vector Store (Index)` | `@n8n/n8n-nodes-langchain.vectorStoreQdrant` (`typeVersion: 1.3`) | 메인 파이프라인 (`3` $\rightarrow$ `4`) | - **Credential**: `Qdrant Local` (`Qdrant URL`: `http://qdrant:6333`, API Key 공란)<br/>- **Operation Mode** (`mode`): `Insert Documents` (`insert`)<br/>- **Qdrant Collection**: `By ID` (`enterprise_runbook`) |
+| **5** | `Default Data Loader` | `@n8n/n8n-nodes-langchain.documentDefaultDataLoader` (`typeVersion: 1.1`) | 노드 `4`의 하단 **`Document`** (`ai_document`) 슬롯 | - **Type of Data** (`dataType`): `JSON` (`json`)<br/>- **Mode** (`jsonMode`): `Load Specific Data` / Expression (`expressionData`)<br/>- **Data** (`jsonData`): `={{ $json.text }}`<br/>- **Text Splitting** (`textSplittingMode`): **`Custom`** (`custom`)<br/>- **Options $\rightarrow$ Metadata** (`options.metadata.metadataValues`):<br/>  · `doc_id` = `={{ $json.metadata.doc_id }}`<br/>  · `doc_version` = `={{ $json.metadata.doc_version }}`<br/>  · `security_level` = `={{ $json.metadata.security_level }}`<br/>  · `section` = `={{ $json.metadata.section }}`<br/>  · `source` = `={{ $json.metadata.source }}` |
+| **6** | `Recursive Character Text Splitter` | `@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter` | 노드 `5`의 하단 **`Text Splitter`** (`ai_textSplitter`) 슬롯 | - **Chunk Size** (`chunkSize`): `800`<br/>- **Chunk Overlap** (`chunkOverlap`): `150` |
+| **7** | `Ollama Embeddings (bge-m3)` | `@n8n/n8n-nodes-langchain.embeddingsOllama` | 노드 `4`의 하단 **`Embedding`** (`ai_embedding`) 슬롯 | - **Credential**: `Ollama Local` (`Base URL`: `http://ollama:11434`)<br/>- **Model** (`model`): `bge-m3` |
 
 ### 4.3 `Code Node`: 마크다운 구조화 및 메타데이터 주입 스크립트 전문
 마크다운 문서를 통째로 넣으면 섹션 헤더나 문서 번호가 유실되므로, 자바스크립트 정규식을 통해 문서 전역 메타데이터를 추출하고 대단원별로 1차 분할하는 코드를 작성합니다.
 
+> **⚠️ n8n 2.47.7 바이너리 스토리지 모드(`filesystem-v2`) 호환성 핵심**:  
+> `docker-compose.yml`에 `N8N_DEFAULT_BINARY_DATA_MODE=filesystem`이 적용된 n8n 2.x 환경에서는 `item.binary.data.data` 속성에 Base64 원문 대신 `"filesystem-v2"` 파일 참조 문자열이 저장됩니다. 따라서 구버전 방식인 `Buffer.from(item.binary.data.data, 'base64')`를 호출하면 파일 내용이 깨지므로, 반드시 n8n 내장 비동기 헬퍼인 **`await this.helpers.getBinaryDataBuffer(0, 'data')`**를 사용하여 실제 파일 버퍼를 읽어야 합니다.
+
 ```javascript
 // ==============================================================================
-// Week 2: 사내 매뉴얼 마크다운 로드 및 구조화 메타데이터 주입
+// Week 2: 사내 매뉴얼 마크다운 로드 및 구조화 메타데이터 주입 (n8n 2.47.7 호환)
 // ==============================================================================
 const item = $input.first();
 let textContent = "";
 
-// 1. 바이너리 버퍼(파일 읽기 노드 출력) 또는 텍스트 입력 처리
+// 1. 바이너리 버퍼(filesystem-v2 및 인메모리 Base64 모두 호환) 또는 텍스트 입력 처리
 if (item.binary && item.binary.data) {
-  const binaryBuffer = Buffer.from(item.binary.data.data, 'base64');
-  textContent = binaryBuffer.toString('utf-8');
+  try {
+    const binaryBuffer = await this.helpers.getBinaryDataBuffer(0, 'data');
+    textContent = binaryBuffer.toString('utf-8');
+  } catch (err) {
+    const fallbackBuffer = Buffer.from(item.binary.data.data, 'base64');
+    textContent = fallbackBuffer.toString('utf-8');
+  }
 } else if (item.json && item.json.content) {
   textContent = item.json.content;
 } else if (typeof item.json === 'string') {
@@ -406,38 +418,124 @@ curl -s -X POST http://localhost:6333/collections/enterprise_runbook/points/scro
 ### 5.1 파이프라인 아키텍처 및 데이터 흐름
 Lab 2-B의 목표는 실시간 질의(Webhook)를 수신하여, Qdrant 벡터 DB로부터 가장 유사한 Top-3 매뉴얼 청크를 검색한 뒤, **"컨텍스트 외의 내용은 절대 답변하지 말 것"**을 강제하는 환각 방어 프롬프트와 함께 sLM(`Qwen 2.5 7B`)에 전달하여 정밀한 답변과 출처 메타데이터를 반환하는 것입니다.
 
+> **💡 n8n 2.47.7 `Qdrant Vector Store` 검색 모드 선택 주의사항**:  
+> `Qdrant Vector Store` 노드에서 `Retrieve Documents (As Vector Store for Chain/Tool)` (`mode: "retrieve"`)나 `Retrieve Documents (As Tool for AI Agent)` (`mode: "retrieve-as-tool"`)를 선택하면 해당 노드는 서브 노드로 전환되어 메인 파이프라인(`main` 입출력 선)에 연결할 수 없습니다.  
+> 메인 워크플로우 흐름 내에서 직접 쿼리(`Prompt`)를 전달하고 검색된 Top-$K$ 청크 배열을 후속 `Code` 노드로 넘기려면 반드시 **Operation Mode**를 **`Get Many`** (JSON 설정값: `mode: "load"`)로 선택해야 합니다.
+
 ```mermaid
 flowchart LR
-    WH[Incoming RAG Query Webhook<br/>POST /webhook/rag-query] --> VAL[Preprocess & Validate Query]
-    VAL --> RET[Qdrant Vector Store<br/>mode: retrieve, Top-K: 3]
-    EmbedQ[Ollama Embeddings<br/>bge-m3] -.-> RET
-    RET --> ASM[Assemble Grounded Context<br/>Code Node]
-    ASM --> LLMChain[Grounded QA LLM Chain<br/>chainLlm]
-    OllamaLM[Ollama Chat Model<br/>qwen2.5:7b, temp: 0.05] -.-> LLMChain
-    LLMChain --> FMT[Format Grounded Response<br/>Code Node]
-    FMT --> RESP[Respond to Webhook<br/>JSON 응답 반환]
+    WH["Incoming RAG Query Webhook<br/>POST /webhook/rag-query"] --> VAL["Preprocess and Validate Query<br/>Code Node"]
+    VAL --> RET["Qdrant Vector Store<br/>Operation Mode: Get Many (load)<br/>Limit: 3, Include Metadata: ON"]
+    EmbedQ["Ollama Embeddings<br/>bge-m3"] -.->|"ai_embedding"| RET
+    RET --> ASM["Assemble Grounded Context<br/>Code Node (document.pageContent 파싱)"]
+    ASM --> LLMChain["Grounded QA LLM Chain<br/>Basic LLM Chain"]
+    OllamaLM["Ollama Chat Model<br/>qwen2.5:7b, temp: 0.05"] -.->|"ai_languageModel"| LLMChain
+    LLMChain --> FMT["Format Grounded Response<br/>Code Node"]
+    FMT --> RESP["Respond to Webhook<br/>JSON 응답 반환"]
 
     style RET fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
     style LLMChain fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
     style RESP fill:#fff3e0,stroke:#e65100,stroke-width:2px;
 ```
 
-### 5.2 노드별 상세 파라미터 구성표
+### 5.2 노드별 상세 파라미터 구성표 (n8n 2.47.7 기준)
 
-| 순서 | 노드 명칭 (Node Name) | n8n 노드 타입 (Node Type) | 핵심 설정 파라미터 (Parameters) |
-| :---: | :--- | :--- | :--- |
-| **1** | `Incoming RAG Query Webhook` | `webhook` | `httpMethod`: `POST`<br/>`path`: `rag-query`<br/>`responseMode`: `responseNode` |
-| **2** | `Preprocess and Validate Query` | `code` (JavaScript) | 입력 페이로드에서 `query`, `company_name`, `contract_tier` 추출 및 누락 시 예외 발생 |
-| **3** | `Qdrant Vector Store (Retrieve)` | `@n8n/n8n-nodes-langchain.vectorStoreQdrant` | `mode`: `retrieve`<br/>`qdrantCollection`: `enterprise_runbook`<br/>`prompt`: `={{ $json.query }}`<br/>`topK`: `3` |
-| **4** | `Ollama Embeddings for Query` | `@n8n/n8n-nodes-langchain.embeddingsOllama` | `model`: `bge-m3`<br/>`Base URL`: `http://ollama:11434` |
-| **5** | `Assemble Grounded Context` | `code` (JavaScript) | 검색된 3개 청크 본문과 메타데이터(`doc_id`, `section`, `security_level`)를 단일 컨텍스트 블록으로 포맷팅 |
-| **6** | `Grounded QA LLM Chain` | `@n8n/n8n-nodes-langchain.chainLlm` | `promptType`: `define`<br/>환각 방어 및 출처 명시 System Prompt 전문 적용 |
-| **7** | `Ollama Qwen 2.5 7B` | `@n8n/n8n-nodes-langchain.lmChatOllama` | `model`: `qwen2.5:7b`<br/>`temperature`: `0.05` (결정론적 답변 유도) |
-| **8** | `Format Grounded Response` | `code` (JavaScript) | 답변 본문, 인용 섹션 리스트, 환각 방어 거절 여부(`grounding_verified`) 구조화 |
-| **9** | `Respond to Webhook` | `respondToWebhook` | `respondWith`: `json`<br/>`responseBody`: `={{ JSON.stringify($json) }}` |
+| 순서 | 노드 명칭 (Node Name) | n8n 노드 타입 (Node Type) | 연결 위치 | 핵심 설정 파라미터 (n8n 2.47.7 UI & JSON 기준) |
+| :---: | :--- | :--- | :---: | :--- |
+| **1** | `Incoming RAG Query Webhook` | `n8n-nodes-base.webhook` (`typeVersion: 2`) | 메인 파이프라인 | - **HTTP Method** (`httpMethod`): `POST`<br/>- **Path** (`path`): `rag-query`<br/>- **Respond** (`responseMode`): `Using 'Respond to Webhook' Node` (`responseNode`) |
+| **2** | `Preprocess and Validate Query` | `n8n-nodes-base.code` (`typeVersion: 2`) | 메인 파이프라인 (`1` $\rightarrow$ `2`) | 입력 페이로드(`body` 또는 루트)에서 `query`, `company_name`, `contract_tier` 추출 및 정규화 |
+| **3** | `Qdrant Vector Store (Retrieve)` | `@n8n/n8n-nodes-langchain.vectorStoreQdrant` (`typeVersion: 1.3`) | 메인 파이프라인 (`2` $\rightarrow$ `3`) | - **Operation Mode** (`mode`): **`Get Many`** (`load`)<br/>- **Qdrant Collection**: `By ID` (`enterprise_runbook`)<br/>- **Prompt** (`prompt`): `={{ $json.query }}`<br/>- **Limit** (`topK`): `3`<br/>- **Include Metadata** (`includeDocumentMetadata`): `true` (활성화) |
+| **4** | `Ollama Embeddings for Query` | `@n8n/n8n-nodes-langchain.embeddingsOllama` | 노드 `3`의 하단 **`Embedding`** (`ai_embedding`) 슬롯 | - **Credential**: `Ollama Local` (`http://ollama:11434`)<br/>- **Model** (`model`): `bge-m3` |
+| **5** | `Assemble Grounded Context` | `n8n-nodes-base.code` (`typeVersion: 2`) | 메인 파이프라인 (`3` $\rightarrow$ `5`) | `Get Many` 모드가 반환하는 `item.json.document.pageContent` 및 `item.json.document.metadata`에서 Top-3 청크 본문과 메타데이터(`doc_id`, `section`, `security_level`)를 추출하여 단일 컨텍스트로 조립 |
+| **6** | `Grounded QA LLM Chain` | `@n8n/n8n-nodes-langchain.chainLlm` (`Basic LLM Chain`, `typeVersion: 1.5`) | 메인 파이프라인 (`5` $\rightarrow$ `6`) | - **Source for Prompt (User Message)** (`promptType`): `Define below` (`define`)<br/>- **Prompt (User Message)** (`text`): 5.3절의 환각 방어 Grounding 프롬프트 전문 입력 |
+| **7** | `Ollama Qwen 2.5 7B` | `@n8n/n8n-nodes-langchain.lmChatOllama` | 노드 `6`의 하단 **`Model`** (`ai_languageModel`) 슬롯 | - **Credential**: `Ollama Local` (`http://ollama:11434`)<br/>- **Model** (`model`): `qwen2.5:7b`<br/>- **Options $\rightarrow$ Sampling Temperature** (`options.temperature`): `0.05` |
+| **8** | `Format Grounded Response` | `n8n-nodes-base.code` (`typeVersion: 2`) | 메인 파이프라인 (`6` $\rightarrow$ `8`) | LLM 답변 본문(`$json.text`), 인용 섹션 리스트, 환각 방어 거절 여부(`grounding_verified`)를 최종 JSON으로 구조화 |
+| **9** | `Respond to Webhook` | `n8n-nodes-base.respondToWebhook` (`typeVersion: 1.1`) | 메인 파이프라인 (`8` $\rightarrow$ `9`) | - **Respond With** (`respondWith`): `JSON` (`json`)<br/>- **Response Body** (`responseBody`): `={{ JSON.stringify($json) }}` |
 
-### 5.3 환각 방어 Grounding System Prompt 전문
-sLM이 없는 지식을 창작하지 못하도록 통제하는 핵심 프롬프트입니다:
+### 5.3 핵심 노드별 JavaScript 코드 및 환각 방어 프롬프트 전문
+
+#### (1) 노드 2: `Preprocess and Validate Query` (`Code Node`)
+Webhook으로 유입된 JSON 페이로드에서 검색 질의(`query`)와 고객사 컨텍스트(`company_name`, `contract_tier`)를 안전하게 추출합니다:
+
+```javascript
+// ==============================================================================
+// Week 2: RAG 질의 텍스트 추출 및 정규화
+// ==============================================================================
+const input = $input.first().json;
+
+const query = input.body?.query || input.query || input.body?.question || input.question || "";
+const companyName = input.body?.company_name || input.company_name || "미상 고객사";
+const contractTier = input.body?.contract_tier || input.contract_tier || "Unknown";
+
+if (!query || String(query).trim().length === 0) {
+  throw new Error("유효한 query 필드가 페이로드에 누락되었습니다.");
+}
+
+return [{
+  json: {
+    query: String(query).trim(),
+    company_name: companyName,
+    contract_tier: contractTier,
+    received_at: new Date().toISOString()
+  }
+}];
+```
+
+#### (2) 노드 5: `Assemble Grounded Context` (`Code Node`)
+n8n 2.47.7의 `Qdrant Vector Store (Get Many)` 노드는 검색된 각 청크를 `{ json: { document: { pageContent: "...", metadata: { ... } }, score: 0.85 } }` 구조로 반환합니다. 이를 순회하여 LLM에 주입할 근거 컨텍스트 블록과 참조 섹션 목록을 조립합니다:
+
+```javascript
+// ==============================================================================
+// Week 2: 검색된 Top-K 청크 취합 및 Grounding 프롬프트 컨텍스트 생성 (n8n 2.47.7 호환)
+// ==============================================================================
+const retrievedItems = $input.all();
+const originalQueryData = $("Preprocess and Validate Query").first().json;
+
+let contextBlocks = [];
+let referencedSections = [];
+
+for (let i = 0; i < retrievedItems.length; i++) {
+  const item = retrievedItems[i].json;
+  // n8n 2.x Vector Store 'Get Many' 출력 구조(item.document.pageContent) 및 평면 구조 모두 호환
+  const docObj = (item.document && typeof item.document === "object") ? item.document : item;
+  const pageContent = String(docObj.pageContent || item.pageContent || item.text || "");
+  const meta = docObj.metadata || item.metadata || {};
+  const score = item.score !== undefined ? Number(item.score).toFixed(4) : "N/A";
+  
+  const sectionName = meta.section || `참조 섹션 ${i + 1}`;
+  const docId = meta.doc_id || "DOC-ITSM-2026-SOP";
+  const secLevel = meta.security_level || "Internal Enterprise Confidential";
+  
+  if (sectionName && !referencedSections.includes(sectionName)) {
+    referencedSections.push(sectionName);
+  }
+
+  contextBlocks.push(
+`[문서 발췌 ${i + 1} (유사도 점수: ${score})]
+- 문서 ID: ${docId}
+- 섹션: ${sectionName}
+- 보안 등급: ${secLevel}
+[내용]:
+${pageContent.trim()}`
+  );
+}
+
+const combinedContext = contextBlocks.join("\n\n----------------------------------------\n\n");
+
+return [{
+  json: {
+    query: originalQueryData.query,
+    company_name: originalQueryData.company_name,
+    contract_tier: originalQueryData.contract_tier,
+    retrieved_count: retrievedItems.length,
+    context: combinedContext,
+    referenced_sections: referencedSections
+  }
+}];
+```
+
+#### (3) 노드 6: `Grounded QA LLM Chain` — 환각 방어 프롬프트 전문
+`Prompt (User Message)` 필드를 **Expression** 모드로 전환하거나 아래 프롬프트를 입력하여 sLM이 컨텍스트 외의 지식을 창작하지 못하도록 통제합니다:
 
 ```text
 당신은 사내 엔터프라이즈 ITSM 기술 지원 및 SLA 규정 준수 전문 AI 엔지니어입니다.
@@ -458,6 +556,34 @@ sLM이 없는 지식을 창작하지 못하도록 통제하는 핵심 프롬프�
 {{ $json.context }}
 
 위 컨텍스트에 입각한 전문적이고 신뢰성 있는 답변을 개조식으로 명확히 제시하십시오.
+```
+
+#### (4) 노드 8: `Format Grounded Response` (`Code Node`)
+LLM의 추론 결과와 출처 메타데이터를 결합하고, 매뉴얼에 없는 내용에 대한 환각 방어 거절(`grounding_verified: false`) 여부를 판별하여 응답 JSON을 완성합니다:
+
+```javascript
+// ==============================================================================
+// Week 2: 최종 반환 응답 JSON 구조화 및 출처 메타데이터 바인딩
+// ==============================================================================
+const llmOutput = $input.first().json.text || $input.first().json.response || "";
+const contextData = $("Assemble Grounded Context").first().json;
+
+// 환각 방어 거절 응답 여부 판별
+const isGroundingRefusal = llmOutput.includes("사내 표준 매뉴얼에서 해당") || llmOutput.includes("확인할 수 없습니다");
+
+return [{
+  json: {
+    status: "success",
+    query: contextData.query,
+    company_name: contextData.company_name,
+    contract_tier: contextData.contract_tier,
+    answer: llmOutput.trim(),
+    grounding_verified: !isGroundingRefusal,
+    referenced_sections: contextData.referenced_sections,
+    chunks_retrieved_count: contextData.retrieved_count,
+    processed_at: new Date().toISOString()
+  }
+}];
 ```
 
 ### 5.4 엔드투엔드 `curl` 검증 테스트 케이스 3종
@@ -562,7 +688,7 @@ curl -X POST http://localhost:5678/webhook/rag-query \
 
 ## 6. 실무 트러블슈팅 가이드 (Common Pitfalls & Debugging)
 
-수강생들이 n8n과 Qdrant, Ollama를 컨테이너 환경에서 처음 연동할 때 빈발하는 대표적인 에러 TOP 3와 해결책입니다.
+수강생들이 n8n 2.47.7과 Qdrant, Ollama를 컨테이너 환경에서 처음 연동할 때 빈발하는 대표적인 에러 TOP 4와 해결책입니다.
 
 ### ⚠️ Pitfall 1: 컨테이너 간 통신 시 `localhost` 오지정 에러 (`ECONNREFUSED 127.0.0.1:6333`)
 - **현상**: n8n 워크플로우 실행 시 Qdrant 노드 또는 Ollama 노드에서 `connect ECONNREFUSED 127.0.0.1:6333` 또는 `127.0.0.1:11434` 에러가 발생하며 파이프라인이 즉시 중단됨.
@@ -606,6 +732,19 @@ curl -X PUT http://localhost:6333/collections/enterprise_runbook \
 
 ---
 
+### ⚠️ Pitfall 4: n8n 2.x 로컬 파일 접근 차단(`Access to the file is not allowed`) 및 `filesystem-v2` 바이너리 파싱 오류
+- **현상**:
+  1. `Read/Write Files from Disk` 노드 실행 시 `Access to the file is not allowed` 권한 에러가 발생함.
+  2. 파일을 읽은 직후 `Code Node`에서 `Buffer.from(item.binary.data.data, 'base64')`로 변환했을 때 마크다운 본문 대신 깨진 문자열이 반환되어 청크가 1개만 생성됨.
+- **발생 원인**:
+  1. n8n 2.x(2.47.7)부터 컨테이너 로컬 파일시스템 접근이 기본적으로 `~/.n8n-files` 하위 경로로 엄격히 제한됩니다.
+  2. `N8N_DEFAULT_BINARY_DATA_MODE=filesystem` 환경에서는 바이너리 페이로드가 메모리에 Base64로 상주하지 않고 디스크 참조 ID(`filesystem-v2`)로 관리됩니다.
+- **해결책**:
+  1. `02_lab_environments/docker-compose.yml`의 `n8n` 서비스 `environment`에 `- N8N_RESTRICT_FILE_ACCESS_TO=/data;/home/node/.n8n-files` 설정이 포함되어 있는지 확인하고 컨테이너를 재기동(`docker compose up -d n8n`)합니다.
+  2. `Code Node`에서 바이너리 파일을 읽을 때는 반드시 `await this.helpers.getBinaryDataBuffer(0, 'data')` 비동기 헬퍼를 사용합니다.
+
+---
+
 ## 7. 심화 미니 과제 (Challenge) 및 자가 점검 루브릭
 
 ### 🚀 PBL 심화 미니 과제
@@ -613,8 +752,8 @@ curl -X PUT http://localhost:6333/collections/enterprise_runbook \
 #### [과제 1: 메타데이터 필터링(Metadata Filter) 기반 조건부 검색 구현]
 - **배경**: 보안 등급이 높은 대외비 문서는 권한이 없는 일반 사용자나 외부 API에 노출되어서는 안 됩니다.
 - **요구사항**: 
-  - Lab 2-B의 `Qdrant Vector Store (Retrieve)` 노드에서 Qdrant 필터 조건(`filter`)을 추가하여, `security_level`이 `"Internal Enterprise Confidential"`인 문서만 대상으로 검색하거나, 특정 `section`이 `"1. 사내 서비스 수준 계약(SLA) 정책 및 고객사 계약 등급별 보장 규정"`인 청크만 제한적으로 검색하도록 워크플로우를 수정하고 그 결과를 캡처하여 제출하십시오.
-- **힌트**: Qdrant REST API 필터 문법:
+  - Lab 2-B의 `Qdrant Vector Store (Retrieve)` 노드(Operation Mode: `Get Many`)에서 **`Add Option` $\rightarrow$ `Search Filter`** (`options.searchFilterJson`) 항목을 추가하여, `security_level`이 `"Internal Enterprise Confidential"`인 문서만 대상으로 검색하거나, 특정 `section`이 `"1. 사내 서비스 수준 계약(SLA) 정책 및 고객사 계약 등급별 보장 규정"`인 청크만 제한적으로 검색하도록 워크플로우를 수정하고 그 결과를 캡처하여 제출하십시오.
+- **힌트**: Qdrant `Search Filter` (JSON) 입력 문법:
   ```json
   {
     "must": [

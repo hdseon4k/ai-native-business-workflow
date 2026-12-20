@@ -360,14 +360,14 @@ n8n은 노드와 노드 사이에서 데이터를 주고받을 때 항상 다음
   - `{{ $('노드이름').item.json.ticket_id }}`: 특정 과거 노드의 결과값 직접 참조
 
 ### 4.5 [핸즈온 1-A] 기초 LLM 연동 테스트 파이프라인 제작
-캔버스 좌측 상단의 **[+ Add workflow]**를 클릭하고 아래 순서로 노드를 추가하여 기초 통신을 검증합니다.
+대시보드 상단(또는 좌측 사이드바 `+`)의 **[Create workflow]**를 클릭하고 아래 순서로 노드를 추가하여 기초 통신을 검증합니다.
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week01_handson_1a_basic_llm.json`](../03_workflows/week01_handson_1a_basic_llm.json) 파일을 n8n 우측 상단 메뉴(`...`) → **Import from File...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama Chat Model** 노드를 열어 Credential(`http://ollama:11434`)만 연결한 후 **[Test workflow]**를 실행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week01_handson_1a_basic_llm.json`](../03_workflows/week01_handson_1a_basic_llm.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama Chat Model** 노드를 열어 Credential(`Base URL`: `http://ollama:11434`)만 연결한 후 캔버스 하단의 **[Execute workflow]**를 실행하세요.
 
 ```mermaid
 graph LR
-    Trigger["When clicking 'Test workflow'"] --> CodeTest["Code"]
+    Trigger["When clicking 'Execute workflow'"] --> CodeTest["Code"]
     CodeTest --> LLMTest["Basic LLM Chain"]
     subgraph LLM_Group [" "]
         direction TB
@@ -378,7 +378,7 @@ graph LR
 ```
 
 #### 노드 1: Manual Trigger
-- 노드 검색창에서 `Manual Trigger` (When clicking 'Test workflow')를 추가합니다.
+- 노드 검색창에서 `Manual Trigger` (`When clicking 'Execute workflow'`)를 추가합니다.
 
 #### 노드 2: Code Node (샘플 텍스트 주입)
 - 노드 검색창에서 `Code`를 선택하고 아래 자바스크립트 코드를 붙여넣습니다:
@@ -394,17 +394,17 @@ return [
 
 #### 노드 3: Basic LLM Chain & Ollama Chat Model
 1. 노드 검색창에서 `@n8n/n8n-nodes-langchain.chainLlm` (`Basic LLM Chain`)을 추가합니다.
-2. `Prompt` 설정:
-   - 드롭다운을 `Define below`로 선택
-   - 텍스트 입력창: `다음 문의 내용에서 고객사명을 한 단어로만 추출해줘: {{ $json.raw_inquiry }}`
+2. 프롬프트 설정:
+   - **Source for Prompt (User Message)**: `Define below` 선택
+   - **Prompt (User Message)**: `다음 문의 내용에서 고객사명을 한 단어로만 추출해줘: {{ $json.raw_inquiry }}`
 3. `Basic LLM Chain` 하단의 **Model** 연결 슬롯(`ai_languageModel`)을 클릭하고 `Ollama Chat Model`을 선택합니다:
-   - **Credential**: `Create New Credential` 클릭
-     - Host:
+   - **Credential to connect with**: `Create new credential` 클릭
+     - **Base URL**:
        - Windows/Linux: `http://ollama:11434`
        - macOS: `http://host.docker.internal:11434`
-     - Save를 눌러 저장합니다.
+     - **Save**를 눌러 저장합니다.
    - **Model**: `qwen2.5:7b` 입력
-4. 캔버스 하단의 **[Test step]**을 클릭합니다.
+4. 캔버스 하단의 **[Execute workflow]**(또는 `Basic LLM Chain` 노드 창 우측 상단의 **[Execute step]**)를 클릭합니다.
 5. 우측 출력 창에 `(주)대한전자` 또는 `대한전자`가 정상적으로 출력되는지 확인합니다.
 
 ---

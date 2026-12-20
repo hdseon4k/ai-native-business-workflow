@@ -325,7 +325,7 @@ curl -s http://localhost:6333/collections/enterprise_runbook | jq .result.status
 ## 4. Step-by-Step 핸즈온 Lab 3-A (기초 파이프라인: ReAct AI Agent & 대화 메모리 구축)
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week03_react_agent_with_subworkflows.json`](../03_workflows/week03_react_agent_with_subworkflows.json) 파일을 n8n 우측 상단 메뉴(`...`) → **Import from File...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / PostgreSQL Credential**만 연결하여 바로 실습을 진행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week03_react_agent_with_subworkflows.json`](../03_workflows/week03_react_agent_with_subworkflows.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / PostgreSQL Credential**만 연결하여 바로 실습을 진행하세요.
 
 Lab 3-A에서는 n8n의 LangChain 모듈을 활용하여 에이전트의 기본 골격을 구성합니다. 질의가 들어왔을 때 이전 대화 맥락을 기억(Session Memory)하고, 단계별 추론 과정(Execution Trace)을 투명하게 디버깅하는 기법을 실습합니다.
 
@@ -407,7 +407,7 @@ return [{
 ---
 
 ### 4.2 Execution Trace 디버깅 실습
-n8n UI 우측 상단의 **Test step** 또는 **Listen for test event**를 활성화하고, 터미널에서 세션 ID를 포함하여 요청을 전송해 봅니다.
+n8n UI의 **Execute step** 또는 **Listen for test event**를 활성화하고, 터미널에서 세션 ID를 포함하여 요청을 전송해 봅니다.
 
 ```powershell
 curl -X POST http://localhost:5678/webhook-test/agent-inquiry `

@@ -376,7 +376,7 @@ return [{
 작성된 통합 캡스톤 워크플로우 파일(`03_workflows/week05_e2e_enterprise_capstone.json`)을 n8n에 등록합니다.
 
 1. 웹 브라우저에서 `http://localhost:5678`에 접속합니다.
-2. 우측 상단의 **[Workflows]** -> **[Import from File]**을 클릭하고 `d:\CLO\AiNativeBusinessWorkflow\03_workflows\week05_e2e_enterprise_capstone.json` 파일을 선택합니다.
+2. 우측 상단 `...` 메뉴 → **[Import from file...]**을 클릭하고 저장소의 `03_workflows/week05_e2e_enterprise_capstone.json` 파일을 선택합니다.
 3. 임포트된 워크플로우 상단의 스위치를 클릭하여 **[Active]** 상태로 전환합니다.
 
 > [!IMPORTANT]

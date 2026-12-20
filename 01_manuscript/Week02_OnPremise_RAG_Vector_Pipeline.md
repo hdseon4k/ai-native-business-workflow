@@ -281,7 +281,7 @@ curl -s http://localhost:6333/readyz
 ## 4. Step-by-Step 핸즈온 Lab 2-A: 사내 지식 인덱싱 파이프라인
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week02_rag_indexing_and_query.json`](../03_workflows/week02_rag_indexing_and_query.json) 파일을 n8n 우측 상단 메뉴(`...`) → **Import from File...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / Qdrant Credential**만 연결하여 바로 실습을 진행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week02_rag_indexing_and_query.json`](../03_workflows/week02_rag_indexing_and_query.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / Qdrant Credential**만 연결하여 바로 실습을 진행하세요.
 
 ### 4.1 파이프라인 아키텍처 및 데이터 흐름
 Lab 2-A의 목표는 볼륨으로 마운트된 사내 매뉴얼 원본 마크다운 파일을 로드하여, 구조적 메타데이터를 추출하고, 청킹 및 벡터 임베딩을 거쳐 Qdrant의 `enterprise_runbook` 컬렉션에 적재하는 것입니다.
@@ -387,7 +387,7 @@ return documents;
 ```
 
 ### 4.4 인덱싱 실행 및 Qdrant REST API 검증
-n8n 캔버스에서 `Manual Indexing Trigger`의 **[Test step]** 또는 **[Execute Workflow]**를 클릭하여 인덱싱을 수행합니다. 
+n8n 캔버스에서 `Manual Indexing Trigger`의 **[Execute step]** 또는 캔버스 하단의 **[Execute workflow]**를 클릭하여 인덱싱을 수행합니다. 
 성공적으로 완료된 후, 호스트 터미널에서 Qdrant REST API를 호출하여 벡터 포인트가 정상적으로 적재되었는지 검증합니다:
 
 ```bash

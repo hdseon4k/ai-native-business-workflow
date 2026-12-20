@@ -97,7 +97,7 @@
         "description": "고객사명(company_name)을 입력받아 CRM/ITSM 데이터베이스에서 계약 등급(contract_tier: VIP/Enterprise/Standard), 목표 SLA 응답시간(분), 담당자 이메일, 그리고 최근 3개월간 발생한 장애 티켓 목록을 조회합니다. 고객사 정보 확인이 필요할 때 반드시 호출하십시오.",
         "workflowId": {
           "__rl": true,
-          "value": "sub-wf-customer-history",
+          "value": "={{ $workflow.id }}",
           "mode": "id"
         },
         "workflowInputs": {
@@ -150,13 +150,13 @@
     },
     {
       "parameters": {
-        "name": "search_enterprise_runbook",
-        "description": "사내 Qdrant 벡터 데이터베이스(enterprise_runbook 컬렉션)에서 SLA 정책 규정, 장애 보상 기준, 그리고 인프라 장애(DB 커넥션 풀 고갈, 메모리 누수, SSO 타임아웃 등)의 표준 복구 절차(Runbook)를 의미론적으로 검색합니다. 문제 해결 조치 절차나 보상 규정을 확인할 때 호출하십시오."
+        "description": "사내 Qdrant 벡터 데이터베이스(enterprise_runbook 컬렉션)에서 SLA 정책 규정, 장애 보상 기준, 그리고 인프라 장애(DB 커넥션 풀 고갈, 메모리 누수, SSO 타임아웃 등)의 표준 복구 절차(Runbook)를 의미론적으로 검색합니다. 문제 해결 조치 절차나 보상 규정을 확인할 때 호출하십시오.",
+        "topK": 3
       },
       "id": "c3a1b2c1-0001-4001-8001-000000000008",
       "name": "Tool 3: Qdrant Vector Store Tool",
       "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [
         1020,
         520
@@ -164,15 +164,18 @@
     },
     {
       "parameters": {
-        "collectionName": "enterprise_runbook",
-        "options": {
-          "topK": 3
-        }
+        "mode": "retrieve",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "enterprise_runbook",
+          "mode": "id"
+        },
+        "options": {}
       },
       "id": "c3a1b2c1-0001-4001-8001-000000000009",
       "name": "Qdrant Runbook Store",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
-      "typeVersion": 1,
+      "typeVersion": 1.4,
       "position": [
         1020,
         680
@@ -319,6 +322,11 @@
         [
           {
             "node": "ReAct Multi-Tool Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Tool 3: Qdrant Vector Store Tool",
             "type": "ai_languageModel",
             "index": 0
           }

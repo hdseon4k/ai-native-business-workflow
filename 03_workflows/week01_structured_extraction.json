@@ -40,7 +40,7 @@
       "id": "e1f13b69-8083-42e1-88c9-7ef654271003",
       "name": "Extract Structured Incident",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.5,
+      "typeVersion": 1.9,
       "position": [
         620,
         300
@@ -70,13 +70,13 @@
     },
     {
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"company_name\": {\n      \"type\": \"string\",\n      \"description\": \"장애를 보고한 고객사의 공식 법인명 또는 상호명 (예: (주)대한전자, 넥서스로지스틱스(주) 등)\"\n    },\n    \"severity\": {\n      \"type\": \"string\",\n      \"enum\": [\"Critical\", \"High\", \"Medium\", \"Low\"],\n      \"description\": \"장애 심각도 판정 등급\"\n    },\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"DATABASE\",\n        \"AUTHENTICATION\",\n        \"MEMORY_LEAK\",\n        \"NETWORK_LATENCY\",\n        \"CONFIGURATION\",\n        \"SECURITY_ALERT\",\n        \"BATCH_JOB\",\n        \"STORAGE_CAPACITY\",\n        \"UI_BUG\",\n        \"OTHER\"\n      ],\n      \"description\": \"장애의 기술적 분류 카테고리\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"발생한 장애의 핵심 현상 및 비즈니스 영향을 1~2문장으로 간결하게 정리한 요약\"\n    }\n  },\n  \"required\": [\"company_name\", \"severity\", \"category\", \"summary\"]\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"company_name\": {\n      \"type\": \"string\",\n      \"description\": \"장애를 보고한 고객사의 공식 법인명 또는 상호명 (예: (주)대한전자, 넥서스로지스틱스(주) 등)\"\n    },\n    \"severity\": {\n      \"type\": \"string\",\n      \"enum\": [\"Critical\", \"High\", \"Medium\", \"Low\"],\n      \"description\": \"장애 심각도 판정 등급\"\n    },\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"DATABASE\",\n        \"AUTHENTICATION\",\n        \"MEMORY_LEAK\",\n        \"NETWORK_LATENCY\",\n        \"CONFIGURATION\",\n        \"SECURITY_ALERT\",\n        \"BATCH_JOB\",\n        \"STORAGE_CAPACITY\",\n        \"UI_BUG\",\n        \"OTHER\"\n      ],\n      \"description\": \"장애의 기술적 분류 카테고리\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"발생한 장애의 핵심 현상 및 비즈니스 영향을 1~2문장으로 간결하게 정리한 요약\"\n    }\n  },\n  \"required\": [\"company_name\", \"severity\", \"category\", \"summary\"]\n}"
       },
       "id": "e1f13b69-8083-42e1-88c9-7ef654271005",
       "name": "Structured Output Parser",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
-      "typeVersion": 1.2,
+      "typeVersion": 1.3,
       "position": [
         740,
         520

@@ -362,6 +362,9 @@ n8n은 노드와 노드 사이에서 데이터를 주고받을 때 항상 다음
 ### 4.5 [핸즈온 1-A] 기초 LLM 연동 테스트 파이프라인 제작
 캔버스 좌측 상단의 **[+ Add workflow]**를 클릭하고 아래 순서로 노드를 추가하여 기초 통신을 검증합니다.
 
+> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week01_handson_1a_basic_llm.json`](../03_workflows/week01_handson_1a_basic_llm.json) 파일을 n8n 우측 상단 메뉴(`...`) → **Import from File...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama Chat Model** 노드를 열어 Credential(`http://ollama:11434`)만 연결한 후 **[Test workflow]**를 실행하세요.
+
 ```mermaid
 graph LR
     Trigger[Manual Trigger] --> CodeTest[Code Node: 샘플 텍스트 생성]

@@ -259,7 +259,9 @@ curl -X POST http://localhost:8000/api/v1/simulation/reset | jq .
 ## 4. Step-by-Step 핸즈온 Lab 4-A (출력 복구 및 중앙 에러 로깅 파이프라인)
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / PostgreSQL Credential**만 연결하여 바로 실습을 진행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하여 바로 실습을 진행하세요:
+> - **Ollama (Main LLM / Fixing LLM)**: `Base URL` = `http://ollama:11434`
+> - **PostgreSQL (`audit_logs`)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
 
 Lab 4-A에서는 LLM의 구문 오류를 자동으로 자가 치유(Self-healing)하는 `Auto-fixing Output Parser`와, 파이프라인 어디서든 예외가 발생했을 때 이를 가로채어 중앙 데이터베이스에 영속화하는 `Global Error Trigger`를 구성합니다.
 
@@ -284,16 +286,17 @@ graph TD
 ### 4.1 Auto-fixing Output Parser 구성
 
 #### (1) 동작 메커니즘
-`outputParserAutofixing` 노드는 기본 `Structured Output Parser`와 2차 `Fixing LLM`을 결합한 컴포넌트입니다.
+n8n v3.6.8에서는 `Structured Output Parser` (`@n8n/n8n-nodes-langchain.outputParserStructured` v1.3) 노드에 **`Auto-Fix` (`autoFix: true`)** 옵션이 내장되어 2차 `Fixing LLM`을 직접 연결할 수 있습니다.
 1. 메인 체인이 sLM으로부터 출력을 수신하여 JSON 파싱을 시도합니다.
 2. 만약 따옴표 누락, 후행 쉼표(Trailing Comma), 마크다운 코드블록 잔재 등으로 인해 파싱이 실패하면, 파서는 예외를 던지는 대신 **[원본 텍스트 + 파싱 실패 에러 메시지 + 목표 JSON Schema]**를 묶어 `Fixing LLM`에게 긴급 전달합니다.
 3. `Fixing LLM`은 문제를 수정한 순수 JSON 객체만을 즉시 재생성하여 파이프라인의 중단을 방어합니다.
 
 #### (2) n8n 노드 설정 상세
-- **체인 노드**: `Generate Action Plan` (`@n8n/n8n-nodes-langchain.chainLlm`)
-- **출력 파서 연결**: `ai_outputParser` 포트에 `Auto-fixing Output Parser` 연결
+- **체인 노드**: `Generate Action Plan` (`@n8n/n8n-nodes-langchain.chainLlm`, `Require Specific Output Format` 활성화)
+- **출력 파서 연결**: `ai_outputParser` 포트에 `Structured Output Parser` (표시명: `Auto-fixing Output Parser`) 연결 후 하단 `Model` 슬롯에 `Fixing LLM Model` 연결
 - **파서 내부 설정**:
-  - **Schema Type**: `JSON Schema`
+  - **Schema Type**: `Define using JSON Schema` (`manual`)
+  - **Auto-Fix**: `true` (활성화)
   - **JSON Schema 정의**:
 ```json
 {
@@ -381,6 +384,9 @@ RETURNING log_id, executed_at;
 ---
 
 ## 5. Step-by-Step 핸즈온 Lab 4-B (Human-in-the-Loop 승인 게이트웨이 구현)
+
+> [!TIP] 미리 제작된 워크플로우 JSON 활용 (Lab 4-A와 동일 파일)
+> [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 상에 Lab 4-A(자가 치유 파서·전역 에러 로깅)와 Lab 4-B(HITL 승인 게이트웨이)가 모두 통합되어 있습니다. Credential 연결 후 우측 상단 **[Publish]**를 클릭해 비동기 `Wait` 웹훅(`/webhook/remediation-request`)을 활성화한 뒤 테스트하세요.
 
 Lab 4-B에서는 AI가 도출한 장애 조치 계획 중 **VIP 고객사 대상 고위험 액션(`RESET_DB_POOL`)**을 포착하여, n8n `Wait` 노드로 실행을 일시 동결하고 온콜 엔지니어의 명시적 승인/반려에 따라 안전하게 분기 집행하는 파이프라인을 구축합니다.
 
@@ -637,7 +643,7 @@ DB 확인 시 `HITL_ACTION_REJECTED`로 감사 로그가 안전하게 기록됩�
 ### Pitfall 1: `Wait` 노드에서 Resume Webhook 호출 시 404 Not Found 발생
 - **현상**: 엔지니어가 승인 링크를 클릭했으나 `Cannot GET /webhook-waiting/...` 404 에러가 반환됨.
 - **근본 원인**:
-  1. n8n 워크플로우가 활성화(Active) 상태가 아닌 수동 테스트(Manual Test) 모드에서 실행된 경우, `webhook-waiting` 테스트 엔드포인트 URL 구조가 상이함 (`/webhook-test/...`).
+  1. n8n 워크플로우가 게시(**Publish**) 상태가 아닌 수동 테스트(Manual Test) 모드에서 실행된 경우, `webhook-waiting` 테스트 엔드포인트 URL 구조가 상이함 (`/webhook-test/...`).
   2. n8n 환경 변수 `WEBHOOK_URL`이 기본 `http://localhost:5678`로 바인딩되지 않아 내부 컨테이너 IP 주소가 노출됨.
 - **해결책**:
   1. 실습 환경의 `.env` 파일에서 `WEBHOOK_URL=http://localhost:5678/`을 명시하고 컨테이너 재기동.

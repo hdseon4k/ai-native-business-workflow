@@ -309,6 +309,9 @@ curl -X POST http://localhost:8000/api/v1/deep-agent/analyze \
 
 ## 4. Step-by-Step 핸즈온 Lab A (하이브리드 마이크로서비스 연동)
 
+> [!TIP] 미리 제작된 통합 캡스톤 워크플로우 JSON 활용
+> Lab A와 Lab B 전체가 통합된 완성본 워크플로우 [`03_workflows/week05_e2e_enterprise_capstone.json`](../03_workflows/week05_e2e_enterprise_capstone.json)을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러와 노드 구성을 확인하면서 실습을 진행할 수 있습니다.
+
 ### 4.1 실습 목표
 n8n 워크플로우 캔버스 내에서 복잡한 다중 에이전트 상태 머신을 직접 코딩하는 대신, 외부에 격리된 Python(FastAPI) 마이크로서비스 엔드포인트를 `HTTP Request` 노드로 호출하여 고성능 추론 결과를 결합하는 하이브리드 파이프라인을 구축합니다.
 
@@ -377,10 +380,10 @@ return [{
 
 1. 웹 브라우저에서 `http://localhost:5678`에 접속합니다.
 2. 우측 상단 `...` 메뉴 → **[Import from file...]**을 클릭하고 저장소의 `03_workflows/week05_e2e_enterprise_capstone.json` 파일을 선택합니다.
-3. 임포트된 워크플로우 상단의 스위치를 클릭하여 **[Active]** 상태로 전환합니다.
+3. PostgreSQL 노드들에 `itsm_db` Credential(`Host`: `postgres`, `Database`: `itsm_db`, `User`: `itsm_admin`, `Password`: `itsm_secure_pass_2026`, `Port`: `5432`)을 연결한 뒤, 우측 상단의 **[Publish]** 버튼을 클릭하여 워크플로우를 게시(활성화)합니다.
 
 > [!IMPORTANT]
-> n8n 웹훅은 워크플로우가 활성화(Active)되어 있어야 상용 URL(`http://localhost:5678/webhook/...`)로 프로덕션 트래픽을 수신할 수 있습니다. 비활성 상태에서는 `webhook-test/...` URL만 동작하므로 반드시 활성화 여부를 확인하십시오.
+> n8n 웹훅은 워크플로우가 게시(**Publish**)되어 있어야 상용 URL(`http://localhost:5678/webhook/...`)로 프로덕션 트래픽을 수신할 수 있습니다. 미게시 상태에서는 `webhook-test/...` URL만 동작하므로 반드시 게시 여부를 확인하십시오.
 
 ---
 

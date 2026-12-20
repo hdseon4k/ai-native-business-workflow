@@ -411,6 +411,11 @@ return [
 
 ## 5. Step-by-Step 핸즈온 Lab B (심화 응용 및 연결 - 3교시)
 
+> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
+> 8개 노드를 일일이 구성하는 대신 저장소의 [`03_workflows/week01_structured_extraction.json`](../03_workflows/week01_structured_extraction.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하고 우측 상단 **[Publish]**를 클릭해 즉시 테스트하세요:
+> - **Ollama Qwen 2.5 7B**: `Base URL` = `http://ollama:11434`
+> - **Lookup Customer by Name / Insert Incident Record (PostgreSQL)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
+
 ### 5.1 비즈니스 시나리오: ITSM 비정형 장애 티켓 자동화 파이프라인
 고객사 엔지니어들이 다양한 채널을 통해 보내오는 장애 문의는 형식이 제각각입니다. 3교시에는 실제 운영 환경과 동일하게 **Webhook을 통해 외부 HTTP 요청을 수신하고, 전처리 후 sLM을 통해 비즈니스 스키마로 강제 변환하여 PostgreSQL의 `incident_tickets` 테이블에 원자적으로 삽입한 뒤, 발급된 티켓 정보를 클라이언트에게 반환**하는 프로덕션급 워크플로우를 완성합니다.
 
@@ -448,9 +453,9 @@ sequenceDiagram
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | `Incoming Inquiry Webhook` | `n8n-nodes-base.webhook` | HTTP Method: `POST`<br>Path: `inquiry`<br>Response Mode: `Using 'Respond to Webhook' Node` | 외부 유입 관문 |
 | **2** | `Preprocess and Generate Ticket ID` | `n8n-nodes-base.code` | Mode: `Run Once for All Items`<br>Language: `JavaScript` | 공백 정규화 및 고유 `ticket_id` 발급 |
-| **3** | `Extract Structured Incident` | `@n8n/n8n-nodes-langchain.chainLlm` | Prompt Type: `Define below`<br>hasOutputParser: `true` | SRE 전문 시스템 프롬프트 주입 |
+| **3** | `Extract Structured Incident` | `@n8n/n8n-nodes-langchain.chainLlm` | Source for Prompt: `Define below`<br>Require Specific Output Format: `true` | SRE 전문 시스템 프롬프트 주입 |
 | **4** | `Ollama Qwen 2.5 7B` | `@n8n/n8n-nodes-langchain.lmChatOllama` | Model: `qwen2.5:7b`<br>Temperature: `0.1` | 추론 비결정성 억제 (Deterministic) |
-| **5** | `Structured Output Parser` | `@n8n/n8n-nodes-langchain.outputParserStructured` | Schema Type: `JSON Schema` | 4대 필수 필드 강제 추출 |
+| **5** | `Structured Output Parser` | `@n8n/n8n-nodes-langchain.outputParserStructured` | Schema Type: `Define using JSON Schema` | 4대 필수 필드 강제 추출 |
 | **6** | `Lookup Customer by Name` | `n8n-nodes-base.postgres` | Operation: `Execute Query`<br>Query: 파라미터화된 SQL | `company_name` $\rightarrow$ `customer_id` 매핑 |
 | **7** | `Insert Incident Record` | `n8n-nodes-base.postgres` | Operation: `Execute Query`<br>Query: `INSERT INTO incident_tickets` | ITSM RDBMS 영속화 |
 | **8** | `Respond Ticket Ingestion Success` | `n8n-nodes-base.respondToWebhook` | Respond With: `JSON`<br>Response Code: `201` | 클라이언트 최종 확인 응답 |
@@ -638,8 +643,8 @@ RETURNING ticket_id, customer_id, severity, category, summary, status, created_a
 
 ### 5.4 워크플로우 활성화 및 엔드투엔드 `curl` 검증 테스트
 
-1. n8n 워크플로우 화면 상단의 **[Save]** 버튼을 클릭하여 저장합니다.
-2. 우측 상단의 스위치를 클릭하여 워크플로우를 **[Active]** 상태로 변경합니다. (테스트 모드가 아닌 실제 프로덕션 Webhook URL로 수신하기 위함)
+1. n8n 워크플로우 화면 우측 상단의 **[Save]** 버튼을 클릭하여 저장합니다.
+2. 우측 상단의 **[Publish]** 버튼을 클릭하여 워크플로우를 게시(활성화)합니다. (테스트 모드가 아닌 실제 프로덕션 Webhook URL `/webhook/inquiry`로 수신하기 위함)
 3. 터미널에서 아래 세 가지 현실적인 시나리오를 순차적으로 전송하여 엔드투엔드 파이프라인의 동작을 검증합니다.
 
 #### [테스트 케이스 1]: VIP 고객사 긴급 결제 DB 장애 (Critical)

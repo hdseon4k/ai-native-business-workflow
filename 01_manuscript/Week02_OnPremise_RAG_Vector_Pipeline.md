@@ -281,7 +281,9 @@ curl -s http://localhost:6333/readyz
 ## 4. Step-by-Step 핸즈온 Lab 2-A: 사내 지식 인덱싱 파이프라인
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week02_rag_indexing_and_query.json`](../03_workflows/week02_rag_indexing_and_query.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / Qdrant Credential**만 연결하여 바로 실습을 진행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week02_rag_indexing_and_query.json`](../03_workflows/week02_rag_indexing_and_query.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 Credential만 연결하여 바로 실습을 진행하세요:
+> - **Ollama (Chat / Embeddings)**: `Base URL` = `http://ollama:11434`
+> - **Qdrant**: `Qdrant URL` = `http://qdrant:6333` (API Key는 로컬 실습 환경이므로 비워둠)
 
 ### 4.1 파이프라인 아키텍처 및 데이터 흐름
 Lab 2-A의 목표는 볼륨으로 마운트된 사내 매뉴얼 원본 마크다운 파일을 로드하여, 구조적 메타데이터를 추출하고, 청킹 및 벡터 임베딩을 거쳐 Qdrant의 `enterprise_runbook` 컬렉션에 적재하는 것입니다.
@@ -417,6 +419,9 @@ curl -s -X POST http://localhost:6333/collections/enterprise_runbook/points/scro
 ---
 
 ## 5. Step-by-Step 핸즈온 Lab 2-B: 근거 기반(Grounded) 질의응답 및 출처 검증 파이프라인
+
+> [!TIP] 미리 제작된 워크플로우 JSON 활용 (Lab 2-A와 동일 파일)
+> Lab 2-A에서 불러온 [`03_workflows/week02_rag_indexing_and_query.json`](../03_workflows/week02_rag_indexing_and_query.json) 하단에 Lab 2-B(`Incoming RAG Query Webhook` 분기)가 함께 포함되어 있습니다. **Ollama / Qdrant Credential** 연결 후 우측 상단 **[Publish]**를 클릭해 프로덕션 웹훅(`/webhook/rag-query`)을 활성화하고 바로 테스트하세요.
 
 ### 5.1 파이프라인 아키텍처 및 데이터 흐름
 Lab 2-B의 목표는 실시간 질의(Webhook)를 수신하여, Qdrant 벡터 DB로부터 가장 유사한 Top-3 매뉴얼 청크를 검색한 뒤, **"컨텍스트 외의 내용은 절대 답변하지 말 것"**을 강제하는 환각 방어 프롬프트와 함께 sLM(`Qwen 2.5 7B`)에 전달하여 정밀한 답변과 출처 메타데이터를 반환하는 것입니다.

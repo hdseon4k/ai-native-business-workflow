@@ -325,7 +325,10 @@ curl -s http://localhost:6333/collections/enterprise_runbook | jq .result.status
 ## 4. Step-by-Step 핸즈온 Lab 3-A (기초 파이프라인: ReAct AI Agent & 대화 메모리 구축)
 
 > [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week03_react_agent_with_subworkflows.json`](../03_workflows/week03_react_agent_with_subworkflows.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / PostgreSQL Credential**만 연결하여 바로 실습을 진행하세요.
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week03_react_agent_with_subworkflows.json`](../03_workflows/week03_react_agent_with_subworkflows.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **3종 Credential**만 연결하여 바로 실습을 진행하세요:
+> - **Ollama (Chat / Embeddings)**: `Base URL` = `http://ollama:11434`
+> - **PostgreSQL (Chat Memory / Subworkflow)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
+> - **Qdrant**: `Qdrant URL` = `http://qdrant:6333`
 
 Lab 3-A에서는 n8n의 LangChain 모듈을 활용하여 에이전트의 기본 골격을 구성합니다. 질의가 들어왔을 때 이전 대화 맥락을 기억(Session Memory)하고, 단계별 추론 과정(Execution Trace)을 투명하게 디버깅하는 기법을 실습합니다.
 
@@ -432,6 +435,9 @@ curl -X POST http://localhost:5678/webhook-test/agent-inquiry `
 ---
 
 ## 5. Step-by-Step 핸즈온 Lab 3-B (심화 응용: 3종 Custom Tool 동시 바인딩 및 종합 장애 리포트 생성)
+
+> [!TIP] 미리 제작된 워크플로우 JSON 활용 (Lab 3-A와 동일 파일)
+> [`03_workflows/week03_react_agent_with_subworkflows.json`](../03_workflows/week03_react_agent_with_subworkflows.json)에 3종 Custom Tool과 하단 `Execute Subworkflow Trigger`가 모두 통합되어 있으며, `Tool 1`의 Workflow ID는 `={{ $workflow.id }}`로 자동 바인딩되어 있습니다. Credential 연결 후 우측 상단 **[Publish]**를 클릭해 바로 테스트하세요.
 
 Lab 3-B는 본 교육과정의 핵심 하이라이트입니다. 에이전트에 3가지 이기종 도구를 장착하여, 단 한 번의 비정형 장애 보고 접수만으로 **[고객사 VIP 여부 확인] $\rightarrow$ [실시간 인프라 메트릭 진단] $\rightarrow$ [사내 Runbook 검색]**을 자율적으로 수행하고 프로덕션 수준의 종합 장애 리포트를 생성하도록 구현합니다.
 
@@ -659,7 +665,7 @@ Week 2에서 구축한 Qdrant 벡터 데이터베이스에서 장애 복구 매�
 
 ### 5.5 엔드투엔드 테스트 및 입출력 JSON 스냅샷
 
-완성된 워크플로우를 실제 구동하여 검증합니다.
+완성된 워크플로우를 우측 상단 **[Save]** 후 **[Publish]**(활성화)하여 실제 구동 및 검증합니다.
 
 #### (1) 테스트 요청 실행
 VIP 고객사인 `(주)대한전자`의 결제 시스템 지연 문의를 Webhook으로 전송합니다.

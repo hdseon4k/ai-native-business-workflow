@@ -367,9 +367,14 @@ n8n은 노드와 노드 사이에서 데이터를 주고받을 때 항상 다음
 
 ```mermaid
 graph LR
-    Trigger[Manual Trigger] --> CodeTest[Code Node: 샘플 텍스트 생성]
-    CodeTest --> LLMTest[Basic LLM Chain]
-    OllamaSub[Ollama Chat Model: qwen2.5:7b] -.->|ai_languageModel| LLMTest
+    Trigger["When clicking 'Test workflow'"] --> CodeTest["Code"]
+    CodeTest --> LLMTest["Basic LLM Chain"]
+    subgraph LLM_Group [" "]
+        direction TB
+        LLMTest
+        OllamaSub["Ollama Chat Model (qwen2.5:7b)"] -.->|Model| LLMTest
+    end
+    style LLM_Group fill:transparent,stroke:transparent
 ```
 
 #### 노드 1: Manual Trigger

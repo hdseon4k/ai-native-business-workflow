@@ -258,6 +258,9 @@ curl -X POST http://localhost:8000/api/v1/simulation/reset | jq .
 
 ## 4. Step-by-Step 핸즈온 Lab 4-A (출력 복구 및 중앙 에러 로깅 파이프라인)
 
+> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
+> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 파일을 n8n 우측 상단 메뉴(`...`) → **Import from File...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama / PostgreSQL Credential**만 연결하여 바로 실습을 진행하세요.
+
 Lab 4-A에서는 LLM의 구문 오류를 자동으로 자가 치유(Self-healing)하는 `Auto-fixing Output Parser`와, 파이프라인 어디서든 예외가 발생했을 때 이를 가로채어 중앙 데이터베이스에 영속화하는 `Global Error Trigger`를 구성합니다.
 
 ```mermaid

@@ -100,8 +100,8 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "postgres-itsm-creds",
-          "name": "Postgres ITSM DB (postgres:5432)"
+          "id": "postgres-local-creds",
+          "name": "PostgreSQL (itsm_db)"
         }
       }
     },
@@ -110,7 +110,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO incident_tickets (\n    ticket_id,\n    customer_id,\n    severity,\n    category,\n    summary,\n    status,\n    created_at\n) VALUES (\n    $1,\n    $2,\n    $3,\n    $4,\n    $5,\n    'Open',\n    NOW()\n)\nRETURNING ticket_id, customer_id, severity, category, summary, status, created_at;",
         "options": {
-          "queryReplacement": "={{ $('Preprocess and Generate Ticket ID').item.json.ticket_id }}, ={{ $json.customer_id }}, ={{ $('Extract Structured Incident').item.json.output.severity }}, ={{ $('Extract Structured Incident').item.json.output.category }}, ={{ $('Extract Structured Incident').item.json.output.summary }}"
+          "queryReplacement": "={{ [$('Preprocess and Generate Ticket ID').item.json.ticket_id, $json.customer_id, $('Extract Structured Incident').item.json.output.severity, $('Extract Structured Incident').item.json.output.category, $('Extract Structured Incident').item.json.output.summary] }}"
         }
       },
       "id": "e1f13b69-8083-42e1-88c9-7ef654271007",
@@ -123,15 +123,15 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "postgres-itsm-creds",
-          "name": "Postgres ITSM DB (postgres:5432)"
+          "id": "postgres-local-creds",
+          "name": "PostgreSQL (itsm_db)"
         }
       }
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Incident ticket successfully ingested and categorized by AI pipeline.\",\n  \"ticket\": {\n    \"ticket_id\": $json.ticket_id,\n    \"customer_id\": $json.customer_id,\n    \"company_name\": $('Extract Structured Incident').item.json.output.company_name,\n    \"severity\": $json.severity,\n    \"category\": $json.category,\n    \"status\": $json.status,\n    \"summary\": $json.summary,\n    \"sla_response_minutes\": $('Lookup Customer by Name').item.json.sla_response_minutes,\n    \"created_at\": $json.created_at\n  }\n}",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Incident ticket successfully ingested and categorized by AI pipeline.', ticket: { ticket_id: $json.ticket_id, customer_id: $json.customer_id, company_name: $('Extract Structured Incident').item.json.output.company_name, severity: $json.severity, category: $json.category, status: $json.status, summary: $json.summary, sla_response_minutes: $('Lookup Customer by Name').item.json.sla_response_minutes, created_at: $json.created_at } }) }}",
         "options": {
           "responseCode": 201
         }

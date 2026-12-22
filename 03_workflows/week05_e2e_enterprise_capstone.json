@@ -69,7 +69,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    'Capstone_E2E_Workflow',\n    'SECURITY_INJECTION_BLOCKED',\n    $1,\n    $2::jsonb,\n    NOW()\n)\nRETURNING log_id;",
         "options": {
-          "queryReplacement": "={{ $json.requester }},={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ [$json.requester, JSON.stringify($json)] }}"
         }
       },
       "id": "e5a1b2c1-0001-4001-8001-000000000004",
@@ -143,7 +143,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO incident_tickets (ticket_id, customer_id, severity, category, summary, status, created_at)\nVALUES ($1, $2, $3, $4, $5, 'Open', NOW())\nRETURNING *;",
         "options": {
-          "queryReplacement": "={{ $json.ticket_id }},={{ $json.customer_id }},={{ $json.severity }},={{ $json.category }},={{ $json.summary }}"
+          "queryReplacement": "={{ [$json.ticket_id, $json.customer_id, $json.severity, $json.category, $json.summary] }}"
         }
       },
       "id": "e5a1b2c1-0001-4001-8001-000000000008",
@@ -460,7 +460,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    'Capstone_HITL_Approval',\n    'REMEDIATION_APPROVED_AND_EXECUTED',\n    $1,\n    $2::jsonb,\n    NOW()\n)\nRETURNING log_id;",
         "options": {
-          "queryReplacement": "={{ $('Parse Approval Decision').item.json.authorized_by }},={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ [$('Parse Approval Decision').item.json.authorized_by, JSON.stringify($json)] }}"
         }
       },
       "id": "e5a1b2c1-0001-4001-8001-000000000023",
@@ -521,7 +521,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    'Capstone_HITL_Approval',\n    'REMEDIATION_REJECTED_MANUAL_BACKLOG',\n    $1,\n    $2::jsonb,\n    NOW()\n)\nRETURNING log_id;",
         "options": {
-          "queryReplacement": "={{ $json.authorized_by }},={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ [$('Parse Approval Decision').item.json.authorized_by, JSON.stringify($('Parse Approval Decision').item.json)] }}"
         }
       },
       "id": "e5a1b2c1-0001-4001-8001-000000000026",

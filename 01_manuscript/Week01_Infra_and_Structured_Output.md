@@ -1,6 +1,6 @@
 # [Week 01] AI Native 패러다임과 온프레미스 오케스트레이션 인프라 구축
 
-> 🏠 [과정 메인 포털](../README.md) ｜ 📥 [Week 01 완성본 워크플로우 JSON](../03_workflows/week01_structured_extraction.json) ｜ **Week 01** ｜ [다음: Week 02 온프레미스 RAG ⏭️](./Week02_OnPremise_RAG_Vector_Pipeline.md)
+> 🏠 [과정 메인 포털](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/README.md) ｜ 📥 [Week 01 완성본 워크플로우 JSON](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week01_structured_extraction.json) ｜ **Week 01** ｜ [다음: Week 02 온프레미스 RAG ⏭️](./Week02_OnPremise_RAG_Vector_Pipeline.md)
 
 ---
 
@@ -362,8 +362,8 @@ n8n은 노드와 노드 사이에서 데이터를 주고받을 때 항상 다음
 ### 4.5 [핸즈온 1-A] 기초 LLM 연동 테스트 파이프라인 제작
 대시보드 상단(또는 좌측 사이드바 `+`)의 **[Create workflow]**를 클릭하고 아래 순서로 노드를 추가하여 기초 통신을 검증합니다.
 
-> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week01_handson_1a_basic_llm.json`](../03_workflows/week01_handson_1a_basic_llm.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama Chat Model** 노드를 열어 Credential(`Base URL`: `http://ollama:11434`)만 연결한 후 캔버스 하단의 **[Execute workflow]**를 실행하세요.
+!!! tip "미리 제작된 워크플로우 JSON 불러오기"
+    직접 노드를 배치하는 대신 저장소의 [`03_workflows/week01_handson_1a_basic_llm.json`](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week01_handson_1a_basic_llm.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 **Ollama Chat Model** 노드를 열어 Credential(`Base URL`: `http://ollama:11434`)만 연결한 후 캔버스 하단의 **[Execute workflow]**를 실행하세요.
 
 ```mermaid
 graph LR
@@ -411,10 +411,10 @@ return [
 
 ## 5. Step-by-Step 핸즈온 Lab B (심화 응용 및 연결 - 3교시)
 
-> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 8개 노드를 일일이 구성하는 대신 저장소의 [`03_workflows/week01_structured_extraction.json`](../03_workflows/week01_structured_extraction.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하고 우측 상단 **[Publish]**를 클릭해 즉시 테스트하세요:
-> - **Ollama Qwen 2.5 7B**: `Base URL` = `http://ollama:11434`
-> - **Lookup Customer by Name / Insert Incident Record (PostgreSQL)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
+!!! tip "미리 제작된 워크플로우 JSON 불러오기"
+    8개 노드를 일일이 구성하는 대신 저장소의 [`03_workflows/week01_structured_extraction.json`](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week01_structured_extraction.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하고 우측 상단 **[Publish]**를 클릭해 즉시 테스트하세요:
+    - **Ollama Qwen 2.5 7B**: `Base URL` = `http://ollama:11434`
+    - **Lookup Customer by Name / Insert Incident Record (PostgreSQL)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
 
 ### 5.1 비즈니스 시나리오: ITSM 비정형 장애 티켓 자동화 파이프라인
 고객사 엔지니어들이 다양한 채널을 통해 보내오는 장애 문의는 형식이 제각각입니다. 3교시에는 실제 운영 환경과 동일하게 **Webhook을 통해 외부 HTTP 요청을 수신하고, 전처리 후 sLM을 통해 비즈니스 스키마로 강제 변환하여 PostgreSQL의 `incident_tickets` 테이블에 원자적으로 삽입한 뒤, 발급된 티켓 정보를 클라이언트에게 반환**하는 프로덕션급 워크플로우를 완성합니다.
@@ -825,4 +825,4 @@ LIMIT 3;
 
 ---
 
-> 🏠 [과정 메인 포털](../README.md) ｜ 📥 [Week 01 완성본 워크플로우 JSON](../03_workflows/week01_structured_extraction.json) ｜ [다음: Week 02 온프레미스 RAG 파이프라인 ⏭️](./Week02_OnPremise_RAG_Vector_Pipeline.md)
+> 🏠 [과정 메인 포털](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/README.md) ｜ 📥 [Week 01 완성본 워크플로우 JSON](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week01_structured_extraction.json) ｜ [다음: Week 02 온프레미스 RAG 파이프라인 ⏭️](./Week02_OnPremise_RAG_Vector_Pipeline.md)

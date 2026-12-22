@@ -69,7 +69,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    'Security_Guardrail_Gateway',\n    'SECURITY_INJECTION_BLOCKED',\n    $1,\n    $2::jsonb,\n    NOW()\n)\nRETURNING log_id;",
         "options": {
-          "queryReplacement": "={{ $json.requester }},={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ [$json.requester, JSON.stringify($json)] }}"
         }
       },
       "id": "d4a1b2c1-0001-4001-8001-000000000004",
@@ -341,7 +341,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    'Production_ITSM_Remediation',\n    'HITL_ACTION_REJECTED',\n    'oncall_engineer@enterprise.internal',\n    $1::jsonb,\n    NOW()\n)\nRETURNING log_id, executed_at;",
         "options": {
-          "queryReplacement": "={\n  \"decision\": \"rejected\",\n  \"reason\": \"엔지니어 판단에 의해 자동 조치 반려 및 수동 백로그 이관\",\n  \"plan\": {{ JSON.stringify($('Evaluate Risk and Build Resume URL').item.json.plan) }}\n}"
+          "queryReplacement": "={{ JSON.stringify({ decision: 'rejected', reason: '엔지니어 판단에 의해 자동 조치 반려 및 수동 백로그 이관', plan: $('Evaluate Risk and Build Resume URL').item.json.plan }) }}"
         }
       },
       "id": "d4a1b2c1-0001-4001-8001-000000000017",
@@ -422,7 +422,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO audit_logs (workflow_name, action_type, actor, payload_json, executed_at)\nVALUES (\n    $1,\n    'WORKFLOW_RUNTIME_EXCEPTION',\n    'n8n_error_trigger',\n    $2::jsonb,\n    NOW()\n)\nRETURNING log_id, executed_at;",
         "options": {
-          "queryReplacement": "={{ $json.workflow_name }},={{ JSON.stringify($json) }}"
+          "queryReplacement": "={{ [$json.workflow_name, JSON.stringify($json)] }}"
         }
       },
       "id": "d4a1b2c1-0002-4002-8002-000000000003",

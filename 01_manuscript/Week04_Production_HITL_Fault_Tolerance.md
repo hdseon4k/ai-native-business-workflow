@@ -1,6 +1,6 @@
 # [Week 04] 프로덕션 신뢰성 엔지니어링 — 결함 내성과 Human-in-the-Loop
 
-> 🏠 [과정 메인 포털](../README.md) ｜ [⏮️ 이전: Week 03 자율 에이전트](./Week03_Agentic_Orchestration_MultiTool.md) ｜ 📥 [Week 04 완성본 워크플로우 JSON](../03_workflows/week04_hitl_approval_and_fallback.json) ｜ [다음: Week 05 하이브리드 캡스톤 ⏭️](./Week05_Hybrid_Capstone_and_LLMOps.md)
+> 🏠 [과정 메인 포털](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/README.md) ｜ [⏮️ 이전: Week 03 자율 에이전트](./Week03_Agentic_Orchestration_MultiTool.md) ｜ 📥 [Week 04 완성본 워크플로우 JSON](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week04_hitl_approval_and_fallback.json) ｜ [다음: Week 05 하이브리드 캡스톤 ⏭️](./Week05_Hybrid_Capstone_and_LLMOps.md)
 
 ---
 
@@ -258,10 +258,10 @@ curl -X POST http://localhost:8000/api/v1/simulation/reset | jq .
 
 ## 4. Step-by-Step 핸즈온 Lab 4-A (출력 복구 및 중앙 에러 로깅 파이프라인)
 
-> [!TIP] 미리 제작된 워크플로우 JSON 불러오기
-> 직접 노드를 배치하는 대신 저장소의 [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하여 바로 실습을 진행하세요:
-> - **Ollama (Main LLM / Fixing LLM)**: `Base URL` = `http://ollama:11434`
-> - **PostgreSQL (`audit_logs`)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
+!!! tip "미리 제작된 워크플로우 JSON 불러오기"
+    직접 노드를 배치하는 대신 저장소의 [`03_workflows/week04_hitl_approval_and_fallback.json`](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week04_hitl_approval_and_fallback.json) 파일을 n8n 우측 상단 `...` 메뉴 → **Import from file...**로 바로 불러올 수 있습니다. 불러온 뒤에는 아래 **2종 Credential**만 연결하여 바로 실습을 진행하세요:
+    - **Ollama (Main LLM / Fixing LLM)**: `Base URL` = `http://ollama:11434`
+    - **PostgreSQL (`audit_logs`)**: `Host` = `postgres`, `Database` = `itsm_db`, `User` = `itsm_admin`, `Password` = `itsm_secure_pass_2026`, `Port` = `5432`
 
 Lab 4-A에서는 LLM의 구문 오류를 자동으로 자가 치유(Self-healing)하는 `Auto-fixing Output Parser`와, 파이프라인 어디서든 예외가 발생했을 때 이를 가로채어 중앙 데이터베이스에 영속화하는 `Global Error Trigger`를 구성합니다.
 
@@ -385,8 +385,8 @@ RETURNING log_id, executed_at;
 
 ## 5. Step-by-Step 핸즈온 Lab 4-B (Human-in-the-Loop 승인 게이트웨이 구현)
 
-> [!TIP] 미리 제작된 워크플로우 JSON 활용 (Lab 4-A와 동일 파일)
-> [`03_workflows/week04_hitl_approval_and_fallback.json`](../03_workflows/week04_hitl_approval_and_fallback.json) 상에 Lab 4-A(자가 치유 파서·전역 에러 로깅)와 Lab 4-B(HITL 승인 게이트웨이)가 모두 통합되어 있습니다. Credential 연결 후 우측 상단 **[Publish]**를 클릭해 비동기 `Wait` 웹훅(`/webhook/remediation-request`)을 활성화한 뒤 테스트하세요.
+!!! tip "미리 제작된 워크플로우 JSON 활용 (Lab 4-A와 동일 파일)"
+    [`03_workflows/week04_hitl_approval_and_fallback.json`](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week04_hitl_approval_and_fallback.json) 상에 Lab 4-A(자가 치유 파서·전역 에러 로깅)와 Lab 4-B(HITL 승인 게이트웨이)가 모두 통합되어 있습니다. Credential 연결 후 우측 상단 **[Publish]**를 클릭해 비동기 `Wait` 웹훅(`/webhook/remediation-request`)을 활성화한 뒤 테스트하세요.
 
 Lab 4-B에서는 AI가 도출한 장애 조치 계획 중 **VIP 고객사 대상 고위험 액션(`RESET_DB_POOL`)**을 포착하여, n8n `Wait` 노드로 실행을 일시 동결하고 온콜 엔지니어의 명시적 승인/반려에 따라 안전하게 분기 집행하는 파이프라인을 구축합니다.
 
@@ -700,4 +700,4 @@ DB 확인 시 `HITL_ACTION_REJECTED`로 감사 로그가 안전하게 기록됩�
 
 ---
 
-> 🏠 [과정 메인 포털](../README.md) ｜ [⏮️ 이전: Week 03 자율 에이전트 & Multi-Tool](./Week03_Agentic_Orchestration_MultiTool.md) ｜ 📥 [Week 04 완성본 워크플로우 JSON](../03_workflows/week04_hitl_approval_and_fallback.json) ｜ [다음: Week 05 하이브리드 캡스톤 ⏭️](./Week05_Hybrid_Capstone_and_LLMOps.md)
+> 🏠 [과정 메인 포털](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/README.md) ｜ [⏮️ 이전: Week 03 자율 에이전트 & Multi-Tool](./Week03_Agentic_Orchestration_MultiTool.md) ｜ 📥 [Week 04 완성본 워크플로우 JSON](https://github.com/hdseon4k/ai-native-business-workflow/blob/main/03_workflows/week04_hitl_approval_and_fallback.json) ｜ [다음: Week 05 하이브리드 캡스톤 ⏭️](./Week05_Hybrid_Capstone_and_LLMOps.md)
